@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Light-Green Fitness Tracker — 7-Day Routine</title>
+  <style>
+    :root{
+      --bg:#f5fbf7;
+      --card:#ffffff;
+      --accent:#16a34a;
+      --muted:#58616a;
+      --green-50:#ecfdf5;
+      --green-100:#dcfce7;
+      --green-200:#bbf7d0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      padding:20px;
+      background:linear-gradient(180deg,#f0f9f4 0%, #fbfffb 100%);
+      color:#0b1220;
+    }
+    .app{
+      max-width:980px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 340px 1fr;
+      gap:18px;
+    }
+    header{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-bottom:6px}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:14px;
+      box-shadow:0 8px 22px rgba(12,17,30,0.06);
+      border:1px solid rgba(11,20,40,0.04);
+    }
+    form .field{margin-bottom:12px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type="text"], input[type="number"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid rgba(11,20,40,0.06);
+      background:linear-gradient(180deg,#fff,#fbfffb);
+      font-size:14px;
+      color:#07103a;
+    }
+    .controls{display:flex;gap:10px;align-items:center;margin-top:6px}
+    button{border:0;background:var(--accent);color:white;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.secondary{background:transparent;color:var(--accent);border:1px solid rgba(22,163,74,0.12);box-shadow:none}
+    /* Output area in light green */
+    .output{
+      min-height:360px;
+      max-height:66vh;
+      overflow:auto;
+      padding:16px;
+      border-radius:12px;
+      border:1px solid rgba(16,185,129,0.12);
+      background:linear-gradient(180deg,var(--green-50),var(--green-100));
+      color:#064e3b;
+    }
+    .summaryRow{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .badge{padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;color:white}
+    .badge.low{background:linear-gradient(90deg,#f97316,#fb7185)}
+    .badge.moderate{background:linear-gradient(90deg,#06b6d4,#0ea5b7)}
+    .badge.high{background:linear-gradient(90deg,#7c3aed,#6d28d9)}
+    .daysGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+    .day{
+      padding:12px;border-radius:10px;color:white;box-shadow:0 8px 18px rgba(9,20,40,0.06);
+      display:flex;flex-direction:column;gap:8px;min-height:120px;
+    }
+    .day h3{margin:0;font-size:15px}
+    .day .note{font-size:12px;opacity:0.95}
+    .workout{background:rgba(255,255,255,0.14);padding:8px;border-radius:8px;font-size:13px;color:#052e1f}
+    /* colorful gradients per day (keep contrast with green output) */
+    .day-1{background:linear-gradient(135deg,#60a5fa,#3b82f6)}
+    .day-2{background:linear-gradient(135deg,#f472b6,#fb7185)}
+    .day-3{background:linear-gradient(135deg,#34d399,#10b981)}
+    .day-4{background:linear-gradient(135deg,#f59e0b,#fb923c)}
+    .day-5{background:linear-gradient(135deg,#7c3aed,#6d28d9)}
+    .day-6{background:linear-gradient(135deg,#06b6d4,#0891b2)}
+    .day-7{background:linear-gradient(135deg,#ef4444,#f97316)}
+    .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .footerNote{font-size:12px;color:var(--muted);margin-top:12px}
+    @media (max-width:900px){.app{grid-template-columns:1fr;padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="card" style="display:flex;gap:12px;align-items:center;">
+        <div style="width:52px;height:52px;border-radius:10px;background:linear-gradient(180deg,var(--accent),#15803d);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:18px">FT</div>
+        <div>
+          <h1>Fitness Tracker</h1>
+          <p class="lead">Enter details and click Generate. The output area uses a light-green theme for clarity.</p>
+        </div>
+      </div>
+    </header>
+
+    <aside class="card">
+      <form id="profileForm" onsubmit="return false;">
+        <div class="field"><label for="name">Name</label><input id="name" type="text" placeholder="name" /></div>
+        <div class="field"><label for="age">Age</label><input id="age" type="number" min="10" max="100" placeholder="age" /></div>
+        <div class="field"><label for="height">Height (cm)</label><input id="height" type="number" min="100" max="250" placeholder="height" /></div>
+        <div class="field"><label for="weight">Weight (kg)</label><input id="weight" type="number" min="30" max="300" step="0.1" placeholder="weight" /></div>
+        <div class="field"><label for="mood">Mood</label><input id="mood" type="text" placeholder="Mood (e.g. energetic, tired, stressed, motivated)" /></div>
+
+        <div class="controls">
+          <button id="generateBtn" type="button">Generate Routine</button>
+          <button id="clearBtn" type="button" class="secondary">Clear</button>
+          <div style="flex:1"></div>
+        </div>
+      </form>
+
+      <div class="footerNote">Tip: Warm up 5–10 min before sessions. Pick dumbbell weights that challenge you on final reps while keeping form.</div>
+    </aside>
+
+    <main>
+      <div class="card">
+        <div class="summaryRow">
+          <div>
+            <strong id="outTitle">Your 7-Day Routine (Light Green)</strong>
+            <div class="meta" id="summaryText">Complete the form and click Generate to show a green-themed week plan.</div>
+          </div>
+          <div>
+            <span id="badgeIntensity" class="badge moderate">—</span>
+          </div>
+        </div>
+
+        <div id="output" class="output" aria-live="polite">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:48px;height:48px;border-radius:8px;background:var(--green-200);display:flex;align-items:center;justify-content:center;color:#064e3b;font-weight:700">✓</div>
+            <div>
+              <div style="font-weight:700;color:#064e3b">No routine yet</div>
+              <div style="color:#155e4b">Fill the form and click Generate to get a light-green themed 7-day plan.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="copyBtn" class="secondary" type="button">Copy Routine</button>
+          <button id="printBtn" class="secondary" type="button">Print</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function(){
+      const id = v => document.getElementById(v);
+      const nameEl = id('name'), ageEl = id('age'), hEl = id('height'), wEl = id('weight'), moodEl = id('mood');
+      const out = id('output'), summary = id('summaryText'), badge = id('badgeIntensity');
+      const generateBtn = id('generateBtn'), clearBtn = id('clearBtn'), copyBtn = id('copyBtn'), printBtn = id('printBtn');
+      let latestPlainText = '';
+
+      function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+      function computeBMI(weight, heightCm){
+        if(!weight || !heightCm) return null;
+        const h = heightCm/100;
+        return +(weight/(h*h));
+      }
+
+      function parseMood(mood){ if(!mood) return 'neutral'; return mood.toLowerCase(); }
+
+      function intensityLevel(age, bmi, mood){
+        const m = parseMood(mood);
+        if(age && age >= 60) return 'Low';
+        if(m.includes('tired') || m.includes('sick') || m.includes('stressed') || m.includes('low')) return 'Low';
+        if(m.includes('energ') || m.includes('motiv') || m.includes('ready')) {
+          if(bmi && bmi < 25 && (!age || age < 50)) return 'High';
+          return 'Moderate';
+        }
+        if(bmi){
+          if(bmi >= 30) return 'Low';
+          if(bmi >= 25) return 'Moderate';
+          return 'Moderate';
+        }
+        return 'Moderate';
+      }
+
+      function repScheme(level){
+        if(level === 'Low') return {sets:[2,3], reps:[8,12], note:'lighter weight, focus on form'};
+        if(level === 'High') return {sets:[4,5], reps:[8,20], note:'heavier load, shorter rests'};
+        return {sets:[3,4], reps:[10,15], note:'moderate load, steady tempo'};
+      }
+
+      function chooseSetsAndReps(scheme, goal){
+        const sets = scheme.sets[Math.floor(Math.random()*scheme.sets.length)];
+        let reps;
+        if(goal === 'strength') reps = Math.max(6, scheme.reps[0]);
+        else if(goal === 'endurance') reps = Math.min(20, scheme.reps[1]);
+        else reps = Math.round((scheme.reps[0]+scheme.reps[1])/2);
+        return {sets, reps};
+      }
+
+      function basicWarmUp(){ return "Warm-up: 5–10 min light cardio + dynamic stretches."; }
+      function basicCoolDown(){ return "Cool-down: 5–8 min gentle stretching."; }
+
+      const exercises = {
+        dumbbell: ["Goblet Squat","Dumbbell Reverse Lunge (each leg)","Dumbbell Romanian Deadlift","Dumbbell Chest Press","One-arm Dumbbell Row (each side)","Dumbbell Shoulder Press","Dumbbell Biceps Curl","Dumbbell Triceps Kickback","Farmer's Carry (30–60s)"],
+        pushupBar: ["Standard Push-ups (push-up bar)","Incline Push-ups","Decline Push-ups","Diamond Push-ups","Pike Push-ups"],
+        pullupBar: ["Assisted Pull-ups","Negative Pull-ups","Chin-ups","Neutral-grip Pull-ups","Hanging Knee Raises"],
+        core: ["Plank (30–60s)","Side Plank (each)","Dead Bug","Bicycle Crunches","Bird Dog"],
+        mobility: ["Hip flexor stretch","Thoracic rotations","Hamstring stretch","Shoulder/pec stretch","Cat-Cow flow"]
+      };
+
+      function pick(arr, n=1){
+        const copy = arr.slice(); const out = [];
+        for(let i=0;i<n && copy.length;i++){ const idx=Math.floor(Math.random()*copy.length); out.push(copy.splice(idx,1)[0]); }
+        return out;
+      }
+
+      function planWeek(profile){
+        const {name, age, height, weight, mood} = profile;
+        const bmi = computeBMI(weight, height);
+        const level = intensityLevel(age, bmi, mood);
+        const scheme = repScheme(level);
+        const goal = (mood && mood.toLowerCase().includes('toned')) ? 'endurance' : (mood && mood.toLowerCase().includes('strength')) ? 'strength' : 'mix';
+
+        const dayFocus = [
+          {title:'Day 1 — Lower + Pull', focus:['dumbbell','pullupBar']},
+          {title:'Day 2 — Push (Chest & Shoulders)', focus:['pushupBar','dumbbell']},
+          {title:'Day 3 — Back & Pull', focus:['pullupBar','dumbbell']},
+          {title:'Day 4 — Active Recovery / Core', focus:['core','mobility']},
+          {title:'Day 5 — Full Body', focus:['dumbbell','pushupBar','pullupBar']},
+          {title:'Day 6 — Upper Power', focus:['pullupBar','pushupBar','dumbbell']},
+          {title:'Day 7 — Mobility & Light Conditioning', focus:['mobility','core']}
+        ];
+
+        const week = dayFocus.map((df,i) => {
+          const dayObj = {dayTitle: df.title, notes:[], workouts:[]};
+          dayObj.notes.push(basicWarmUp());
+          df.focus.forEach(f=>{
+            if(f==='dumbbell'){
+              const moves = pick(exercises.dumbbell, (i===4?3:2));
+              moves.forEach(mv=>{ const s = chooseSetsAndReps(scheme, goal); dayObj.workouts.push({equip:'Dumbbell', name:mv, sets:s.sets, reps:s.reps}); });
+            } else if(f==='pushupBar'){
+              const moves = pick(exercises.pushupBar, (i===1?3:2));
+              moves.forEach(mv=>{ const setCount = scheme.sets[Math.floor(scheme.sets.length/2)]; const repCount = goal==='strength'? Math.max(6,scheme.reps[0]) : Math.min(20,scheme.reps[1]); dayObj.workouts.push({equip:'Push-up Bar', name:mv, sets:setCount, reps:repCount}); });
+            } else if(f==='pullupBar'){
+              const moves = pick(exercises.pullupBar,2);
+              moves.forEach(mv=>{ const sets = Math.max(2, Math.min(5, Math.floor((scheme.sets[0]+scheme.sets[scheme.sets.length-1])/2))); const reps = (mv.toLowerCase().includes('negative')||mv.toLowerCase().includes('assisted'))?6:Math.max(4,Math.min(10,Math.round((scheme.reps[0]+scheme.reps[1])/4))); dayObj.workouts.push({equip:'Pull-up Bar', name:mv, sets, reps}); });
+            } else if(f==='core'){
+              const moves = pick(exercises.core,3);
+              moves.forEach(mv=>{ const isTime = mv.toLowerCase().includes('plank'); dayObj.workouts.push({equip:'Bodyweight', name:mv, sets:isTime?1:2, reps:isTime? '30–60s' : '12–20'}); });
+            } else if(f==='mobility'){
+              const moves = pick(exercises.mobility,3);
+              moves.forEach(mv=>{ dayObj.workouts.push({equip:'Mobility', name:mv, sets:1, reps:'30s or 10 reps'}); });
+            }
+          });
+          dayObj.notes.push(basicCoolDown());
+          if(level==='Low') dayObj.notes.unshift('Intensity: Low — controlled movement & mobility.');
+          if(level==='Moderate') dayObj.notes.unshift('Intensity: Moderate — steady progress.');
+          if(level==='High') dayObj.notes.unshift('Intensity: High — challenge and progression.');
+          return dayObj;
+        });
+
+        return {week,bmi,level,scheme};
+      }
+
+      function renderPlan(profile){
+        const who = (profile.name && profile.name.trim()) ? escapeHtml(profile.name.trim()) : 'Athlete';
+        const p = planWeek(profile);
+        const {week,bmi,level,scheme} = p;
+
+        const lines = [];
+        lines.push(`${who} — 7-Day Personalized Routine`);
+        lines.push(`Age: ${profile.age||'—'} | Height: ${profile.height?profile.height+' cm':'—'} | Weight: ${profile.weight?profile.weight+' kg':'—'}`);
+        if(bmi) lines.push(`BMI: ${bmi.toFixed(1)}`);
+        lines.push(`Mood: ${profile.mood||'—'}`);
+        lines.push(`Intensity: ${level} — ${scheme.note}`);
+        lines.push('');
+        week.forEach(d=>{
+          lines.push(d.dayTitle);
+          d.notes.forEach(n=>lines.push('  '+n));
+          d.workouts.forEach(w=>lines.push(`  • ${w.name} [${w.equip}] — ${w.sets} x ${w.reps}`));
+          lines.push('');
+        });
+        latestPlainText = lines.join('\n');
+
+        const container = document.createElement('div');
+        const hdr = document.createElement('div');
+        hdr.style.display = 'flex'; hdr.style.justifyContent = 'space-between'; hdr.style.alignItems = 'center'; hdr.style.marginBottom = '8px';
+        const left = document.createElement('div');
+        left.innerHTML = `<strong style="font-size:15px;color:#064e3b">${who} — Weekly Plan</strong><div style="color:#0f5132;font-size:13px">Intensity: ${escapeHtml(level)}</div>`;
+        const right = document.createElement('div');
+        right.innerHTML = `<span class="badge ${level.toLowerCase()==='low'?'low':level.toLowerCase()==='high'?'high':'moderate'}">${escapeHtml(level)}</span>`;
+        hdr.appendChild(left); hdr.appendChild(right);
+        container.appendChild(hdr);
+
+        const grid = document.createElement('div');
+        grid.className = 'daysGrid';
+        week.forEach((d,i)=>{
+          const dayDiv = document.createElement('article');
+          dayDiv.className = 'day day-' + ((i%7)+1);
+          const h3 = document.createElement('h3'); h3.innerHTML = escapeHtml(d.dayTitle);
+          const note = document.createElement('div'); note.className='note';
+          note.textContent = d.notes.join(' • ');
+          dayDiv.appendChild(h3);
+          dayDiv.appendChild(note);
+          d.workouts.forEach(w=>{
+            const wdiv = document.createElement('div'); wdiv.className='workout';
+            wdiv.innerHTML = `<strong style="display:block">${escapeHtml(w.name)}</strong><div style="opacity:0.95">${escapeHtml(w.equip)} — ${escapeHtml(String(w.sets))} × ${escapeHtml(String(w.reps))}</div>`;
+            dayDiv.appendChild(wdiv);
+          });
+          grid.appendChild(dayDiv);
+        });
+
+        container.appendChild(grid);
+        const notes = document.createElement('div'); notes.style.marginTop='12px'; notes.style.color='#0f5132'; notes.style.fontSize='13px';
+        notes.innerHTML = '<strong>Notes:</strong> Warm up and cool down. Adjust weights as needed. Consult a professional for medical concerns.';
+        container.appendChild(notes);
+
+        return {html: container, plain: latestPlainText, level};
+      }
+
+      function showOutput(obj){
+        out.innerHTML = '';
+        out.appendChild(obj.html);
+        summary.textContent = 'Generated — adapt as needed.';
+        const lvl = obj.level || 'Moderate';
+        badge.textContent = lvl;
+        badge.className = 'badge ' + (lvl.toLowerCase()==='low'?'low':lvl.toLowerCase()==='high'?'high':'moderate');
+      }
+
+      generateBtn.addEventListener('click', ()=>{
+        const profile = {
+          name: nameEl.value.trim(),
+          age: ageEl.value ? parseInt(ageEl.value,10) : null,
+          height: hEl.value ? parseFloat(hEl.value) : null,
+          weight: wEl.value ? parseFloat(wEl.value) : null,
+          mood: moodEl.value.trim()
+        };
+        if(!profile.name || !profile.age || !profile.height || !profile.weight){
+          alert('Please fill at least name, age, height, and weight to generate a personalized plan.');
+          return;
+        }
+        const outObj = renderPlan(profile);
+        showOutput(outObj);
+      });
+
+      clearBtn.addEventListener('click', ()=>{
+        nameEl.value=''; ageEl.value=''; hEl.value=''; wEl.value=''; moodEl.value='';
+        out.innerHTML = `<div style="display:flex;gap:12px;align-items:center">
+            <div style="width:48px;height:48px;border-radius:8px;background:var(--green-200);display:flex;align-items:center;justify-content:center;color:#064e3b;font-weight:700">✓</div>
+            <div><div style="font-weight:700;color:#064e3b">No routine yet</div><div style="color:#155e4b">Fill the form and click Generate.</div></div>
+          </div>`;
+        summary.textContent = 'Complete the form and click Generate.';
+        badge.textContent = '—'; badge.className = 'badge moderate';
+        latestPlainText = '';
+      });
+
+      copyBtn.addEventListener('click', ()=>{
+        if(!latestPlainText){ alert('Nothing to copy yet. Generate a routine first.'); return; }
+        navigator.clipboard?.writeText(latestPlainText).then(()=> {
+          copyBtn.textContent = 'Copied!';
+          setTimeout(()=> copyBtn.textContent = 'Copy Routine',1200);
+        }).catch(()=> { alert('Unable to copy. Your browser may restrict clipboard access.'); });
+      });
+
+      printBtn.addEventListener('click', ()=>{
+        if(!latestPlainText){ alert('Nothing to print yet. Generate a routine first.'); return; }
+        const w = window.open('', '_blank', 'width=800,height=900');
+        if(!w) return alert('Popup blocked. Allow popups to print.');
+        const html = `<html><head><title>Print Routine</title><style>body{font-family:Arial,Helvetica,sans-serif;padding:24px;color:#07103a} pre{white-space:pre-wrap}</style></head><body><pre>${escapeHtml(latestPlainText)}</pre></body></html>`;
+        w.document.write(html); w.document.close(); w.focus(); w.print();
+      });
+
+    })();
+  </script>
+</body>
+</html>
